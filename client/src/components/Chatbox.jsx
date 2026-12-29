@@ -74,7 +74,7 @@ const Chatbox = () => {
             <div className='flex-1 mb-5 overflow-y-scroll min-h-0'>
                 {messages.length === 0 ? (
                     <div className='flex flex-col items-center justify-center h-full text-center px-4'>
-                        <img src={assets.logo_full} alt='PaidGPT' className='w-full max-w-sm'/>
+                        <img src={theme === 'dark' ? assets.logo_full : assets.logo_full_dark} alt='PaidGPT' className='w-full max-w-sm'/>
                         <p className='text-2xl md:text-3xl text-gray-500 dark:text-white/80 font-medium mt-4'>Ask me anything</p>
                         <p className='text-sm text-gray-400 dark:text-white/50 mt-1'>Demo preview — replies are placeholders until an API is connected.</p>
                         <div className='flex flex-wrap justify-center gap-2 mt-5 max-w-xl'>
