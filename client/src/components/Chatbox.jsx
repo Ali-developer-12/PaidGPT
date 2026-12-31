@@ -28,7 +28,7 @@ const placeholderImage = (prompt, style, size) => {
 }
 
 const Chatbox = () => {
-    const {selectedChat, theme, credits, spendCredits, createChat, updateChatMessages, addGeneratedImage} = useAppContext();
+    const {selectedChat, theme, credits, spendCredits, setCredits, createChat, updateChatMessages, addGeneratedImage} = useAppContext();
     const location = useLocation()
     const [messages, setMessages] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -44,28 +44,28 @@ const Chatbox = () => {
     useEffect(()=>{ setMessages(selectedChat?.messages || []) },[selectedChat])
     useEffect(()=>{ bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'}) },[messages,loading])
 
-    const sendPrompt = (raw) => {
+    const sendPrompt = async (raw) => {
         const text = (raw ?? prompt).trim()
         if (loading) return
         if (!text) { setError('Please type a message first.'); return }
         const cost = mode === 'image' ? IMAGE_COST : CHAT_COST
         if (credits < cost) { setError('Not enough demo credits. Chat costs '+CHAT_COST+', images cost '+IMAGE_COST+'. Use the demo top-up in the sidebar.'); return }
-        if (!spendCredits(cost)) { setError('Not enough demo credits for this action.'); return }
+        // Credits are updated from the server response below.
         setError('')
         let chatId = selectedChat?._id
         let base = selectedChat?.messages || messages
         if (!chatId) { const created = createChat(); chatId = created._id; base = [] }
         const next = [...base, {role:'user', content:text, timestamp:Date.now()}]
         setMessages(next); updateChatMessages(chatId, next); setPrompt(''); setLoading(true)
-        setTimeout(()=>{
-            let content
+        ;(async () => { let content; try { const endpoint = mode === 'image' ? '/api/image' : '/api/chat'; const payload = mode === 'image' ? { prompt: text, style, size } : { message: text }; const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.error || 'Server returned an error.'); content = mode === 'image' ? data.imageUrl : data.reply; if (!content) throw new Error('Server response was incomplete.'); if (typeof data.creditsRemaining === 'number') setCredits(data.creditsRemaining); } catch (err) { setError('Server is offline or unreachable. Showing the demo fallback reply instead - start the server (see README) to use the real API.'); }
+            // content is declared at the top of the async block above
             if (mode === 'image') {
-                content = placeholderImage(text, style, size)
+                content = content || placeholderImage(text, style, size)
                 addGeneratedImage({id:'img-'+Date.now(), prompt:text, style, size, image:content, createdAt:Date.now()})
-            } else { content = demoReply(text) }
+            } else { content = content || demoReply(text) }
             const withReply = [...next, {role:'model', content, timestamp:Date.now(), isImage: mode==='image'}]
             setMessages(withReply); updateChatMessages(chatId, withReply); setLoading(false)
-        }, 900)
+        })()
     }
     const onSubmit = (e) => { e.preventDefault(); sendPrompt(prompt) }
 
