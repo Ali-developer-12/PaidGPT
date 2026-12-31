@@ -90,3 +90,40 @@ curl -X POST http://localhost:5000/api/chat -H "Content-Type: application/json" 
 ### Next stage note
 
 Connecting the frontend in `client/` to this server (keeping the theme/design exactly the same) is planned for the next stage, after this backend is merged.
+
+---
+
+## Day 3: Frontend connected to backend
+
+The chatbox now sends prompts to the local server instead of using only local demo replies:
+
+- Text mode sends `POST /api/chat` with `{ message }`.
+- Image mode sends `POST /api/image` with `{ prompt, style, size }`.
+- Credits shown in the UI are updated from the server response (`creditsRemaining`).
+- A loading state is shown while the server responds.
+- If the server is offline, a clear error message is shown and the built-in demo fallback reply is used instead.
+- No API key is stored in the frontend. The Vite dev server proxies `/api` to `http://localhost:5000` (see `client/vite.config.js`).
+
+### How to run (Day 3)
+
+Open two terminals.
+
+Terminal 1 — start the backend (demo mode, no API key needed):
+
+```bash
+cd server
+npm install
+npm run dev
+```
+
+The server listens on http://localhost:5000 — check http://localhost:5000/api/health.
+
+Terminal 2 — start the frontend:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173, send a chat message or switch to image mode and generate an image. If you stop the server, the UI shows the offline error and the demo fallback note instead of failing silently.
